@@ -5,6 +5,9 @@ $acc_pengajuan = $can_review_simpanan && $status_pengajuan === 'Diverifikasi';
 $review_id = 'review-'.$jenis_pengajuan.'-'.(int)$pengajuan['id_'.$jenis_pengajuan];
 ?>
 <?php if ($review_mode === 'status') { ?>
+  <?php if ($status_pengajuan === 'Disetujui' && in_array(strtolower($role), ['anggota','member','bendahara'], true)) { ?>
+    <a class="d-block fw-bold my-2" href="serah-terima?jenis=<?= $jenis_pengajuan ?>&amp;id=<?= (int)$pengajuan['id_'.$jenis_pengajuan] ?>">Jadwal dan Bukti Serah Terima</a>
+  <?php } ?>
   <?php if (!empty($pengajuan['waktu_pemeriksaan'])) { ?>
     <small class="d-block">Diperiksa: <?= htmlspecialchars($pengajuan['nama_pemeriksa'] ?? '-') ?> · <?= htmlspecialchars($pengajuan['waktu_pemeriksaan']) ?></small>
     <small class="d-block"><?= htmlspecialchars($pengajuan['catatan_pemeriksaan'] ?? '') ?></small>
@@ -23,6 +26,12 @@ $review_id = 'review-'.$jenis_pengajuan.'-'.(int)$pengajuan['id_'.$jenis_pengaju
       <div class="modal-body">
         <p><?= htmlspecialchars($pengajuan['nama_lengkap'] ?? '') ?> · <?= ucfirst($jenis_pengajuan) ?> #<?= (int)$pengajuan['id_'.$jenis_pengajuan] ?></p>
         <p>Rp <?= number_format($pengajuan[$jenis_pengajuan === 'simpanan' ? 'jumlah' : 'jumlah_pinjaman'], 0, ',', '.') ?></p>
+        <div class="mb-3">
+          <strong>Foto persyaratan anggota</strong>
+          <?php foreach (['ktp'=>'Foto KTP', 'pas_foto'=>'Pas foto'] as $foto => $label) { ?>
+            <a class="d-block" target="_blank" rel="noopener" href="../foto-persyaratan?layanan=<?= $jenis_pengajuan ?>&amp;id=<?= (int)$pengajuan['id_'.$jenis_pengajuan] ?>&amp;foto=<?= $foto ?>"><?= $label ?> ↗</a>
+          <?php } ?>
+        </div>
         <input type="hidden" name="csrf_simpanan" value="<?= htmlspecialchars($csrf_simpanan) ?>">
         <input type="hidden" name="id_<?= $jenis_pengajuan ?>" value="<?= (int)$pengajuan['id_'.$jenis_pengajuan] ?>">
         <input type="hidden" name="review_<?= $jenis_pengajuan ?>" value="1">

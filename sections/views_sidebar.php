@@ -43,6 +43,14 @@
     transition: all 0.3s ease;
   }
 
+  .modern-sidebar .modern-link[aria-expanded="false"] + .nxl-submenu {
+    display: none;
+  }
+
+  html .nxl-navigation.modern-sidebar .navbar-content .nxl-hasmenu.nxl-trigger > .modern-link[aria-expanded="true"] + .nxl-submenu {
+    display: block;
+  }
+
   /* Submenu Link */
   .modern-sidebar .nxl-submenu {
     padding-left: 10px;
@@ -107,7 +115,7 @@
           <label class="text-uppercase text-muted fw-bold fs-11" style="letter-spacing: 1px;">Navigation</label>
         </li>
 
-        <li class="nxl-item nxl-hasmenu <?= ($_SESSION["project_ksu_st_karolus"]["name_page"] == 'Dashboard') ? 'active' : '' ?>">
+        <li class="nxl-item <?= ($_SESSION["project_ksu_st_karolus"]["name_page"] == 'Dashboard') ? 'active' : '' ?>">
           <a href="<?= $baseURL ?>views/" class="nxl-link modern-link">
             <span class="nxl-micon"><i class="feather-airplay"></i></span>
             <span class="nxl-mtext fw-medium">Dashboards</span>
@@ -149,12 +157,13 @@
           }
         ?>
           <li class="nxl-item nxl-hasmenu <?= $isMenuOpen ?>">
-            <a href="javascript:void(0);" class="nxl-link modern-link">
+            <a href="#submenu-<?= (int)$menuId ?>" class="nxl-link modern-link" role="button"
+              aria-controls="submenu-<?= (int)$menuId ?>" aria-expanded="<?= $isMenuOpen ? 'true' : 'false' ?>">
               <span class="nxl-micon"><i class="<?= $m['icon'] ?>"></i></span>
               <span class="nxl-mtext fw-medium"><?= $m['menu'] ?></span>
               <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
             </a>
-            <ul class="nxl-submenu">
+            <ul class="nxl-submenu" id="submenu-<?= (int)$menuId ?>">
               <?php foreach ($subMenu as $sm) :
                 $isActiveSub = ($_SESSION["project_ksu_st_karolus"]["name_page"] == $sm['title']) ? 'active-sub' : '';
               ?>
@@ -171,3 +180,31 @@
     </div>
   </div>
 </nav>
+<script>
+(() => {
+  const sidebar = document.querySelector('.modern-sidebar');
+  const toggles = sidebar.querySelectorAll('.modern-link[aria-controls]');
+  for (const toggle of toggles) {
+    toggle.addEventListener('keydown', event => {
+      if (event.key === ' ') {
+        event.preventDefault();
+        toggle.click();
+      }
+    });
+    toggle.addEventListener('click', event => {
+      event.preventDefault();
+      // The theme also handles clicks on the parent li, except in mini mode.
+      event.stopPropagation();
+      const opening = !toggle.parentElement.classList.contains('nxl-trigger');
+      for (const link of toggles) {
+        const expanded = opening && link === toggle;
+        const panel = document.getElementById(link.getAttribute('aria-controls'));
+        if (window.jQuery) window.jQuery(panel).stop(true, true);
+        panel.style.removeProperty('display');
+        link.parentElement.classList.toggle('nxl-trigger', expanded);
+        link.setAttribute('aria-expanded', String(expanded));
+      }
+    });
+  }
+})();
+</script>

@@ -1,10 +1,55 @@
 <?php
 
 require_once("../config/Base.php");
+require_once("../views/redirect.php");
 require_once("../config/Auth.php");
 require_once("../config/Alert.php");
 
 $is_anggota_login = in_array(strtolower($role), ['anggota', 'member']);
+if ($is_anggota_login) {
+  $jadwalAnggota = $conn->prepare("SELECT j.waktu, COALESCE(j.id_simpanan,j.id_pinjaman) nomor,
+      IF(j.id_simpanan IS NULL,'pinjaman','simpanan') layanan, COALESCE(s.jumlah,p.jumlah_pinjaman) nominal,
+      b.waktu realisasi, g.waktu jaminan
+    FROM jadwal_kantor j
+    LEFT JOIN simpanan s ON s.id_simpanan=j.id_simpanan
+    LEFT JOIN pinjaman p ON p.id_pinjaman=j.id_pinjaman
+    JOIN anggota a ON a.id_anggota=COALESCE(s.id_anggota,p.id_anggota)
+    LEFT JOIN bukti_serah_terima b ON b.id_jadwal=j.id AND b.tahap IN ('setoran','pencairan')
+    LEFT JOIN bukti_serah_terima g ON g.id_jadwal=j.id AND g.tahap='jaminan'
+    WHERE a.id_user=? AND (b.waktu IS NULL OR b.dicatat >= DATE_SUB(UTC_TIMESTAMP() + INTERVAL 8 HOUR, INTERVAL 7 DAY))
+    ORDER BY b.waktu IS NOT NULL,j.waktu");
+  $jadwalAnggota->bind_param('i', $id_user);
+  $jadwalAnggota->execute();
+  $kunjunganAnggota = $jadwalAnggota->get_result();
+  require_once __DIR__ . '/foto-persyaratan.php';
+  $_SESSION['csrf_foto'] ??= bin2hex(random_bytes(32));
+  $fotoTersimpan = [];
+  $pesanFoto = '';
+  try {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['unggah_foto'])) {
+      if (!$_POST && !$_FILES) throw new InvalidArgumentException('Ukuran unggahan terlalu besar. Pilih foto maksimal 2 MB per berkas.');
+      if (!is_string($_POST['csrf_foto'] ?? null) || !hash_equals($_SESSION['csrf_foto'], $_POST['csrf_foto'])) {
+        http_response_code(403); exit('Muat ulang dashboard dan coba kembali.');
+      }
+      simpanFotoSyarat($conn, (int)$id_user, $_FILES);
+      alert('Foto persyaratan berhasil disimpan.', 'success');
+      header('Location: ./#persyaratan', true, 303);
+      exit;
+    }
+  } catch (InvalidArgumentException $e) {
+    $pesanFoto = $e->getMessage();
+  } catch (Throwable $e) {
+    $pesanFoto = 'Foto gagal disimpan. Silakan coba kembali atau hubungi koperasi.';
+  }
+  try {
+    $stmtFoto = $conn->prepare('SELECT jenis FROM foto_persyaratan WHERE id_user=?');
+    $stmtFoto->bind_param('i', $id_user);
+    $stmtFoto->execute();
+    $fotoTersimpan = array_column($stmtFoto->get_result()->fetch_all(MYSQLI_ASSOC), 'jenis');
+  } catch (Throwable $e) {
+    $pesanFoto = 'Layanan unggah foto belum tersedia. Silakan hubungi koperasi.';
+  }
+}
 $filter_dashboard_anggota = $is_anggota_login ? " WHERE anggota.id_user = '$id_user'" : "";
 $and_filter_dashboard_anggota = $is_anggota_login ? " AND anggota.id_user = '$id_user'" : "";
 

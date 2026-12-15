@@ -103,7 +103,10 @@ $badgeClass = function ($value) {
   </div>
 
   <div class="main-content">
-    <?php if ($is_anggota_login) { require_once(__DIR__ . "/../sections/persyaratan.php"); } ?>
+    <?php if ($is_anggota_login) {
+      require __DIR__ . '/../sections/jadwal-anggota.php';
+      require_once __DIR__ . '/../sections/persyaratan.php';
+    } ?>
     <div class="row g-4">
       <?php if ($is_anggota_login) { ?>
         <div class="col-xxl-3 col-md-6">
